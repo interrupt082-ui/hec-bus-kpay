@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+    <title>HEC Bus Booking - KPay</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        .hidden-stage { display: none !important; }
+        body { font-family: sans-serif; background: #f3f4f6; margin: 0; padding: 20px; }
+        .max-w-5xl, .max-w-md, .mx-auto {
+            max-width: 720px !important;
+            margin: 0 auto !important;
+            background: white !important;
+            padding: 30px !important;
+            border-radius: 16px !important;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05) !important;
+        }
+        h1 { text-align: center; font-size: 24px; font-weight: bold; margin-bottom: 25px; color: #1f2937; }
+        input, select {
+            width: 100% !important;
+            padding: 10px 12px !important;
+            margin-bottom: 15px !important;
+            border: 1px solid #d1d5db !important;
+            border-radius: 8px !important;
+            box-sizing: border-box !important;
+            font-size: 14px;
+        }
+        input[readonly] {
+            background-color: #f3f4f6 !important;
+            color: #374151 !important;
+            font-weight: bold;
+            cursor: not-allowed;
+        }
+        label { display: block; margin-bottom: 5px; font-weight: bold; font-size: 14px; color: #374151; }
+        button { cursor: pointer; border-radius: 8px; font-weight: bold; border: none; transition: 0.15s; }
+        button:hover { opacity: 0.94; }
+        .bg-blue-600 { background-color: #1e40af !important; color: white !important; padding: 12px !important; width: 100% !important; }
+        .bg-emerald-600 { background-color: #059669 !important; color: white !important; padding: 12px !important; width: 100% !important; }
+        .bg-kpay { background-color: #0056d2 !important; color: white !important; padding: 12px !important; width: 100% !important; }
+        .bg-gray-btn { background-color: #e5e7eb !important; color: #1f2937 !important; padding: 10px 14px !important; }
+
+        .grid.grid-cols-5 {
+            display: grid !important;
+            grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+            gap: 8px !important;
+            max-width: 400px;
+            margin: 15px auto;
+        }
+        .seat-btn {
+            background-color: #e5e7eb !important;
+            border: 1px solid #d1d5db !important;
+            padding: 10px 2px !important;
+            border-radius: 6px !important;
+            text-align: center !important;
+            font-size: 13px !important;
+            font-weight: 600 !important;
+            cursor: pointer;
+        }
+        .seat-btn.selected { background-color: #10b981 !important; color: white !important; border-color: #059669 !important; }
+        .seat-btn.booked { background-color: #ef4444 !important; color: white !important; border-color: #dc2626 !important; cursor: not-allowed !important; }
+
+        .profile-card {
+            background: #f9fafb;
+            border: 1px solid #e5e7eb;
+            padding: 15px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+        .profile-left {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        .profile-card img {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            object-fit: cover;
+        }
+        .history-box {
+            background: #fdfdfd;
+            border: 1px solid #e5e7eb;
+            padding: 12px;
+            border-radius: 8px;
+            margin-top: 10px;
+            font-size: 13px;
+            line-height: 1.5;
+        }
+        .summary-box {
+            background: #eff6ff;
+            border: 1px solid #bfdbfe;
+            padding: 12px 14px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            font-size: 14px;
+        }
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(17, 24, 39, 0.55);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            z-index: 50;
+        }
+        .modal-card {
+            background: #ffffff;
+            width: 100%;
+            max-width: 440px;
+            border-radius: 14px;
+            padding: 22px;
+            box-shadow: 0 12px 30px rgba(0,0,0,0.2);
+        }
+        .kpay-badge {
+            display: inline-block;
+            background: #dbeafe;
+            color: #1d4ed8;
+            font-weight: bold;
+            font-size: 12px;
+            padding: 4px 10px;
+            border-radius: 999px;
+            margin-bottom: 10px;
+        }
+        .ticket-card {
+            background: #f0fdf4;
+            border: 1px dashed #16a34a;
+            border-radius: 10px;
+            padding: 14px;
+            font-size: 13px;
+            line-height: 1.6;
+        }
+        .demo-hint {
+            font-size: 12px;
+            color: #6b7280;
+            background: #f9fafb;
+            border: 1px solid #e5e7eb;
+            padding: 8px 10px;
+            border-radius: 8px;
+            margin-bottom: 14px;
+        }
+    </style>
+</head>
+<body class="bg-slate-100 p-6">
+    <div class="max-w-5xl mx-auto bg-white p-6 rounded-2xl shadow-lg">
+        <h1 class="text-2xl font-bold text-center mb-6">🚌 HEC Bus Booking</h1>
+
+        <!-- Login Stage -->
+        <div id="loginStage" class="max-w-md mx-auto p-6 bg-gray-50 rounded-xl border">
+            <h3 class="font-bold mb-4 text-center">Login with Email</h3>
+            <div class="demo-hint">
+                စမ်းသပ်ရန် အကောင့်: <b>aung@gmail.com</b> / <b>aungsithumyo</b>
+            </div>
+            <label>Email:</label>
+            <input type="email" id="email" placeholder="အီးမေးလ်ထည့်ပါ">
+            <label>Password:</label>
+            <input type="password" id="password" placeholder="စကားဝှက်ထည့်ပါ">
+            <button onclick="login()" class="w-full bg-blue-600 text-white p-2 rounded">Login</button>
+        </div>
+
+        <!-- Main Dashboard App -->
+        <div id="mainApp" class="hidden-stage">
+            <div class="profile-card">
+                <div class="profile-left">
+                    <img id="profilePic" src="" alt="Profile Picture">
+                    <div>
+                        <h3 id="profileName" class="font-bold text-lg text-gray-800 mb-1"></h3>
+                        <p class="text-sm text-gray-600 mb-1"><b>NRC:</b> <span id="profileNrc"></span></p>
+                        <p class="text-sm text-gray-600 mb-1"><b>Gender:</b> <span id="profileGender"></span></p>
+                        <p class="text-sm text-gray-600 mb-1"><b>Phone:</b> <span id="profilePhone"></span></p>
+                        <p class="text-sm text-gray-600"><b>Email:</b> <span id="profileEmail"></span></p>
+                    </div>
+                </div>
+                <button onclick="logout()" class="bg-gray-btn">Logout</button>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <div>
+                    <label>ခရီးသွားမည့်ရက်စွဲ (Date):</label>
+                    <input type="date" id="travelDate" onchange="fetchBookedSeats()">
+
+                    <label>ခရီးစဉ် လမ်းကြောင်း (Route):</label>
+                    <select id="route" onchange="updatePrice(); fetchBookedSeats();">
+                        <option value="ပြင်ဦးလွင် - မန္တလေး">ပြင်ဦးလွင် - မန္တလေး</option>
+                        <option value="ပြင်ဦးလွင် - နောင်ချို">ပြင်ဦးလွင် - နောင်ချို</option>
+                        <option value="ပြင်ဦးလွင် - ကျောက်မဲ">ပြင်ဦးလွင် - ကျောက်မဲ</option>
+                        <option value="ပြင်ဦးလွင် - သီပေါ">ပြင်ဦးလွင် - သီပေါ</option>
+                        <option value="ပြင်ဦးလွင် - လားရှိုး">ပြင်ဦးလွင် - လားရှိုး</option>
+                    </select>
+
+                    <label>ထွက်ခွာချိန် (Time):</label>
+                    <select id="time" onchange="fetchBookedSeats()">
+                        <option value="06:00">06:00</option>
+                        <option value="12:00">12:00</option>
+                        <option value="18:00">18:00</option>
+                    </select>
+
+                    <label>တစ်ခုံနှုန်းထား (Price per Seat):</label>
+                    <input type="text" id="ticketPrice" readonly>
+
+                    <label>ခရီးသည် အမည် (Name):</label>
+                    <input type="text" id="bookingName" placeholder="အမည်ထည့်ပါ။">
+
+                    <label>မှတ်ပုံတင်နံပါတ် (NRC):</label>
+                    <input type="text" id="bookingNrc" placeholder="NRC ထည့်ပါ။">
+
+                    <label>ဖုန်းနံပါတ် (Phone):</label>
+                    <input type="text" id="bookingPhone" placeholder="ဖုန်းနံပါတ်ထည့်ပါ။">
+
+                    <label>ကျား/မ (Gender):</label>
+                    <select id="bookingGender">
+                        <option value="Male">Male</option>
+                        <option value="Female">Female</option>
+                    </select>
+
+                    <label>စီးမည့်နေရာ (Boarding Point):</label>
+                    <select id="boardingPoint">
+                        <option value="နာရီစင်မှ စီးမည်">နာရီစင်မှ စီးမည်</option>
+                        <option value="ဌေးဌေးကြွယ် ဆီဆိုင်မှ စီးမည်">ဌေးဌေးကြွယ် ဆီဆိုင်မှ စီးမည်</option>
+                    </select>
+
+                    <div class="mb-6">
+                        <label>ထိုင်ခုံရွေးချယ်ရန် (Seats 1-20):</label>
+                        <div class="bg-gray-50 p-4 rounded-xl border border-gray-300 max-w-sm mx-auto">
+                            <div class="text-xs text-gray-400 mb-3 border-b pb-1 font-semibold" style="padding-left: 2px;">FRONT / DRIVER</div>
+                            <div class="grid grid-cols-5 text-center" id="seatContainer"></div>
+                            <div style="font-size: 12px; color: #4b5563; margin-top: 8px;">
+                                ⬜ ရွေးချယ်နိုင် | 🟩 ရွေးထားသောခုံ | 🟥 ရောင်းပြီး
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="summary-box">
+                        <div><b>ရွေးချယ်ထားသော ခုံများ:</b> <span id="selectedSeatsText">မရွေးရသေးပါ</span></div>
+                        <div><b>စုစုပေါင်း ကျသင့်ငွေ (KPay):</b> <span id="totalAmountText" style="color:#0056d2; font-weight:bold;">0 ကျပ်</span></div>
+                    </div>
+
+                    <button onclick="openKPayModal()" class="w-full bg-emerald-600 text-white p-3 rounded">
+                        KPay ဖြင့် ငွေချေပြီး လက်မှတ်ဖြတ်မည်
+                    </button>
+                </div>
+
+                <div class="bg-blue-50 p-4 rounded-xl border" style="max-height: 760px; overflow-y: auto;">
+                    <h3 class="font-bold mb-2">📋 Your Booking History</h3>
+                    <div id="historyContainer" class="space-y-2">
+                        <p class="text-sm text-gray-500">No booking history yet.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- KPay Payment Modal -->
+    <div id="kpayModal" class="modal-backdrop hidden-stage">
+        <div class="modal-card">
+            <span class="kpay-badge">KBZPay (KPay) Checkout</span>
+            <h3 style="margin: 0 0 10px 0; font-size: 18px;">KPay ငွေပေးချေမှု အတည်ပြုရန်</h3>
+
+            <div class="summary-box" style="margin-bottom: 14px;">
+                <div><b>ခရီးစဉ်:</b> <span id="payRoute"></span> (<span id="payDate"></span> | <span id="payTime"></span>)</div>
+                <div><b>ခုံနံပါတ်များ:</b> <span id="paySeats"></span></div>
+                <div><b>ပေးချေရမည့် ပမာဏ:</b> <span id="payAmount" style="color:#0056d2; font-weight:bold;"></span></div>
+            </div>
+
+            <div style="background:#f9fafb; border:1px solid #e5e7eb; padding:10px; border-radius:8px; font-size:13px; margin-bottom:14px;">
+                <div><b>Merchant Account:</b> HEC Express (KPay)</div>
+                <div><b>KPay Phone:</b> 09-770001122</div>
+            </div>
+
+            <label>ပေးချေသူ KPay ဖုန်းနံပါတ်:</label>
+            <input type="text" id="kpaySenderPhone" placeholder="ဥပမာ - 09268933699">
+
+            <label>KPay Transaction ID (စမ်းသပ်မှုအတွက် ထည့်ပါ):</label>
+            <input type="text" id="kpayTxnId" placeholder="ဥပမာ - KP20261209001">
+
+            <div style="display:flex; gap:10px; margin-top:6px;">
+                <button onclick="closeKPayModal()" class="bg-gray-btn" style="flex:1;">မလုပ်တော့ပါ</button>
+                <button onclick="confirmKPayAndBook()" class="bg-kpay" style="flex:2;">ငွေချေပြီးပါပြီ (Confirm)</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- E-Ticket Receipt Modal -->
+    <div id="ticketModal" class="modal-backdrop hidden-stage">
+        <div class="modal-card">
+            <h3 style="margin: 0 0 12px 0; font-size: 18px; color: #059669;">✅ E-Ticket အတည်ပြုပြီးပါပြီ</h3>
+            <div id="ticketReceiptContent" class="ticket-card"></div>
+            <button onclick="closeTicketModal()" class="bg-blue-600" style="margin-top: 14px;">ပြီးပါပြီ</button>
+        </div>
+    </div>
+
+    <script>
+        const STORAGE_KEY = 'hec_bus_booking_db_v1';
+        let selectedSeats = [];
+        let currentUser = null;
+
+        const ROUTE_PRICES = {
+            "ပြင်ဦးလွင် - မန္တလေး": 15000,
+            "ပြင်ဦးလွင် - နောင်ချို": 20000,
+            "ပြင်ဦးလွင် - ကျောက်မဲ": 20000,
+            "ပြင်ဦးလွင် - သီပေါ": 25000,
+            "ပြင်ဦးလွင် - လားရှိုး": 25000
+        };
+
+        function generatePastSaturdaysHistory(name, nrc, phone) {
+            const history = [];
+            const today = new Date();
+            const saturdays = [];
+
+            for (let i = 0; i < 90; i++) {
+                const d = new Date(today);
+                d.setDate(today.getDate() - i);
+                if (d.getDay() === 6) {
+                    saturdays.push(d.toISOString().split('T')[0]);
+                }
+            }
+
+            const routes = Object.keys(ROUTE_PRICES);
+            const times = ["06:00", "12:00", "18:00"];
+            const boardingOptions = ["နာရီစင်မှ စီးမည်", "ဌေးဌေးကြွယ် ဆီဆိုင်မှ စီးမည်"];
+            const count = Math.min(8, saturdays.length);
+
+            for (let idx = 0; idx < count; idx++) {
+                const chosenRoute = routes[(idx + name.length) % routes.length];
+                const seatNum = ((idx * 3 + name.length) % 20) + 1;
+                history.push({
+                    id: idx + 1,
+                    ticket_code: `HEC-${1000 + idx + 1}`,
+                    name,
+                    nrc,
+                    phone,
+                    gender: "Male",
+                    route: chosenRoute,
+                    time: times[idx % times.length],
+                    seats: [seatNum],
+                    price_per_seat: ROUTE_PRICES[chosenRoute],
+                    total_price: ROUTE_PRICES[chosenRoute],
+                    payment_method: "KBZPay (KPay)",
+                    kpay_txn: `DEMO-KP-${10000 + idx}`,
+                    boarding_point: boardingOptions[idx % boardingOptions.length],
+                    date: saturdays[idx]
+                });
+            }
+            return history;
+        }
+
+        function createInitialDb() {
+            const users = [
+                {
+                    email: "aung@gmail.com",
+                    password: "aungsithumyo",
+                    username: "Aung Si Thu Myo",
+                    nrc: "9/ThaSaNa(N)179687",
+                    gender: "Male",
+                    phone: "09268933699",
+                    profile_pic: "https://via.placeholder.com/100"
+                },
+                {
+                    email: "zaw@gmail.com",
+                    password: "12345",
+                    username: "Zaw Min Oo",
+                    nrc: "9/ThaSaNa(N)123456",
+                    gender: "Male",
+                    phone: "09400112233",
+                    profile_pic: "https://via.placeholder.com/100"
+                },
+                {
+                    email: "maung@gmail.com",
+                    password: "56789",
+                    username: "Maung Maung",
+                    nrc: "9/ThaSaNa(N)654321",
+                    gender: "Male",
+                    phone: "09799887766",
+                    profile_pic: "https://via.placeholder.com/100"
+                }
+            ];
+
+            const db = {};
+            users.forEach(u => {
+                db[u.email] = {
+                    ...u,
+                    bookings: generatePastSaturdaysHistory(u.username, u.nrc, u.phone)
+                };
+            });
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+            return db;
+        }
+
+        function loadDb() {
+            const raw = localStorage.getItem(STORAGE_KEY);
+            if (!raw) return createInitialDb();
+            try {
+                return JSON.parse(raw);
+            } catch {
+                return createInitialDb();
+            }
+        }
+
+        function saveDb(db) {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+        }
+
+        document.addEventListener("DOMContentLoaded", () => {
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('travelDate').value = today;
+            renderSeats();
+            updatePrice();
+        });
+
+        function updatePrice() {
+            const route = document.getElementById('route').value;
+            const price = ROUTE_PRICES[route] || 15000;
+            document.getElementById('ticketPrice').value = price.toLocaleString() + ' ကျပ်';
+            updateSelectionSummary();
+        }
+
+        function updateSelectionSummary() {
+            const route = document.getElementById('route').value;
+            const unitPrice = ROUTE_PRICES[route] || 15000;
+            const sortedSeats = [...selectedSeats].sort((a, b) => a - b);
+
+            document.getElementById('selectedSeatsText').innerText =
+                sortedSeats.length > 0 ? sortedSeats.map(s => `ခုံ ${s}`).join(', ') : 'မရွေးရသေးပါ';
+
+            const total = sortedSeats.length * unitPrice;
+            document.getElementById('totalAmountText').innerText = total.toLocaleString() + ' ကျပ်';
+        }
+
+        function renderSeats() {
+            const container = document.getElementById('seatContainer');
+            container.innerHTML = '';
+
+            for (let r = 0; r < 5; r++) {
+                const s1 = r * 4 + 1;
+                const s2 = r * 4 + 2;
+                const s3 = r * 4 + 3;
+                const s4 = r * 4 + 4;
+
+                [s1, s2, 'empty', s3, s4].forEach(val => {
+                    if (val === 'empty') {
+                        const emptyDiv = document.createElement('div');
+                        container.appendChild(emptyDiv);
+                    } else {
+                        const btn = document.createElement('button');
+                        btn.type = 'button';
+                        btn.id = 'seat-' + val;
+                        btn.className = 'seat-btn';
+                        btn.innerText = val;
+                        btn.onclick = () => toggleSeat(val);
+                        container.appendChild(btn);
+                    }
+                });
+            }
+        }
+
+        function login() {
+            const email = document.getElementById('email').value.trim();
+            const password = document.getElementById('password').value;
+            const db = loadDb();
+
+            if (db[email] && db[email].password === password) {
+                currentUser = { ...db[email], email };
+                delete currentUser.password;
+
+                document.getElementById('profilePic').src = currentUser.profile_pic;
+                document.getElementById('profileName').innerText = currentUser.username;
+                document.getElementById('profileNrc').innerText = currentUser.nrc;
+                document.getElementById('profileGender').innerText = currentUser.gender;
+                document.getElementById('profilePhone').innerText = currentUser.phone;
+                document.getElementById('profileEmail').innerText = currentUser.email;
+
+                document.getElementById('bookingName').value = currentUser.username;
+                document.getElementById('bookingNrc').value = currentUser.nrc;
+                document.getElementById('bookingPhone').value = currentUser.phone;
+                document.getElementById('bookingGender').value = currentUser.gender;
+                document.getElementById('kpaySenderPhone').value = currentUser.phone;
+
+                updateHistoryUI(currentUser.bookings);
+
+                document.getElementById('loginStage').classList.add('hidden-stage');
+                document.getElementById('mainApp').classList.remove('hidden-stage');
+
+                fetchBookedSeats();
+                updatePrice();
+            } else {
+                alert("Invalid Email or Password");
+            }
+        }
+
+        function logout() {
+            currentUser = null;
+            selectedSeats = [];
+            document.getElementById('password').value = '';
+            document.getElementById('mainApp').classList.add('hidden-stage');
+            document.getElementById('loginStage').classList.remove('hidden-stage');
+        }
+
+        function toggleSeat(seatNum) {
+            const btn = document.getElementById('seat-' + seatNum);
+            if (!btn || btn.classList.contains('booked')) return;
+
+            const idx = selectedSeats.indexOf(seatNum);
+            if (idx > -1) {
+                selectedSeats.splice(idx, 1);
+                btn.classList.remove('selected');
+            } else {
+                selectedSeats.push(seatNum);
+                btn.classList.add('selected');
+            }
+            updateSelectionSummary();
+        }
+
+        function fetchBookedSeats() {
+            const date = document.getElementById('travelDate').value;
+            const route = document.getElementById('route').value;
+            const time = document.getElementById('time').value;
+            const db = loadDb();
+
+            const bookedSeats = [];
+            Object.values(db).forEach(userData => {
+                (userData.bookings || []).forEach(b => {
+                    if (b.date === date && b.route === route && b.time === time) {
+                        if (Array.isArray(b.seats)) {
+                            bookedSeats.push(...b.seats);
+                        } else if (b.seat !== undefined) {
+                            bookedSeats.push(b.seat);
+                        }
+                    }
+                });
+            });
+
+            renderSeats();
+            selectedSeats = [];
+            updateSelectionSummary();
+
+            bookedSeats.forEach(seatNum => {
+                const seatElem = document.getElementById('seat-' + seatNum);
+                if (seatElem) {
+                    seatElem.classList.add('booked');
+                    seatElem.classList.remove('selected');
+                }
+            });
+        }
+
+        function validateBookingForm() {
+            const name = document.getElementById('bookingName').value.trim();
+            const nrc = document.getElementById('bookingNrc').value.trim();
+            const phone = document.getElementById('bookingPhone').value.trim();
+            const date = document.getElementById('travelDate').value;
+            const route = document.getElementById('route').value;
+            const time = document.getElementById('time').value;
+            const boardingPoint = document.getElementById('boardingPoint').value;
+
+            if (!name || !nrc || !phone || !date || !boardingPoint) {
+                alert("ခရီးသည်အချက်အလက်များ၊ ရက်စွဲနှင့် စီးမည့်နေရာကို အပြည့်အစုံ ဖြည့်သွင်းပါ။");
+                return null;
+            }
+
+            if (selectedSeats.length === 0) {
+                alert("ကျေးဇူးပြု၍ ထိုင်ခုံ အနည်းဆုံးတစ်ခု ရွေးချယ်ပါ။");
+                return null;
+            }
+
+            const unitPrice = ROUTE_PRICES[route] || 15000;
+            const sortedSeats = [...selectedSeats].sort((a, b) => a - b);
+
+            return {
+                email: currentUser.email,
+                name,
+                nrc,
+                phone,
+                gender: document.getElementById('bookingGender').value,
+                date,
+                route,
+                time,
+                boarding_point: boardingPoint,
+                seats: sortedSeats,
+                price_per_seat: unitPrice,
+                total_price: sortedSeats.length * unitPrice
+            };
+        }
+
+        function openKPayModal() {
+            const formData = validateBookingForm();
+            if (!formData) return;
+
+            document.getElementById('payRoute').innerText = formData.route;
+            document.getElementById('payDate').innerText = formData.date;
+            document.getElementById('payTime').innerText = formData.time;
+            document.getElementById('paySeats').innerText = formData.seats.join(', ');
+            document.getElementById('payAmount').innerText = formData.total_price.toLocaleString() + ' ကျပ်';
+
+            if (!document.getElementById('kpaySenderPhone').value) {
+                document.getElementById('kpaySenderPhone').value = formData.phone;
+            }
+            document.getElementById('kpayTxnId').value = 'KP' + Date.now().toString().slice(-8);
+
+            document.getElementById('kpayModal').classList.remove('hidden-stage');
+        }
+
+        function closeKPayModal() {
+            document.getElementById('kpayModal').classList.add('hidden-stage');
+        }
+
+        function confirmKPayAndBook() {
+            const formData = validateBookingForm();
+            if (!formData) return;
+
+            const kpayPhone = document.getElementById('kpaySenderPhone').value.trim();
+            const kpayTxn = document.getElementById('kpayTxnId').value.trim();
+
+            if (!kpayPhone || !kpayTxn) {
+                alert("KPay ဖုန်းနံပါတ်နှင့် Transaction ID ကို ထည့်သွင်းပါ။");
+                return;
+            }
+
+            const db = loadDb();
+            if (!db[currentUser.email]) {
+                alert("User not found");
+                return;
+            }
+
+            for (const uData of Object.values(db)) {
+                for (const b of (uData.bookings || [])) {
+                    if (b.date === formData.date && b.route === formData.route && b.time === formData.time) {
+                        const existingSeats = Array.isArray(b.seats) ? b.seats : [b.seat];
+                        const overlap = formData.seats.filter(s => existingSeats.includes(s));
+                        if (overlap.length > 0) {
+                            alert(`ခုံနံပါတ် ${overlap.join(', ')} သည် ဤရက်နှင့် အချိန်အတွက် ရောင်းပြီးသားဖြစ်ပါသည်!`);
+                            fetchBookedSeats();
+                            closeKPayModal();
+                            return;
+                        }
+                    }
+                }
+            }
+
+            const nextId = (db[currentUser.email].bookings || []).length + 1;
+            const newBooking = {
+                id: nextId,
+                ticket_code: `HEC-${Math.floor(100000 + Math.random() * 900000)}`,
+                name: formData.name,
+                nrc: formData.nrc,
+                phone: formData.phone,
+                gender: formData.gender,
+                route: formData.route,
+                time: formData.time,
+                seats: formData.seats,
+                price_per_seat: formData.price_per_seat,
+                total_price: formData.total_price,
+                payment_method: "KBZPay (KPay)",
+                kpay_phone: kpayPhone,
+                kpay_txn: kpayTxn,
+                boarding_point: formData.boarding_point,
+                date: formData.date
+            };
+
+            db[currentUser.email].bookings.push(newBooking);
+            saveDb(db);
+            currentUser.bookings = db[currentUser.email].bookings;
+
+            updateHistoryUI(currentUser.bookings);
+            fetchBookedSeats();
+            closeKPayModal();
+            showTicketModal(newBooking);
+        }
+
+        function showTicketModal(booking) {
+            document.getElementById('ticketReceiptContent').innerHTML = `
+                <div><b>Ticket Code:</b> ${booking.ticket_code}</div>
+                <div><b>ခရီးစဉ်:</b> ${booking.route}</div>
+                <div><b>ရက်စွဲ / ထွက်ခွာချိန်:</b> ${booking.date} | ${booking.time}</div>
+                <div><b>ထိုင်ခုံနံပါတ်:</b> ${booking.seats.join(', ')}</div>
+                <div><b>ခရီးသည်:</b> ${booking.name} (${booking.nrc})</div>
+                <div><b>ဖုန်းနံပါတ်:</b> ${booking.phone}</div>
+                <div><b>စီးမည့်နေရာ:</b> ${booking.boarding_point}</div>
+                <div><b>ငွေပေးချေမှု:</b> ${booking.payment_method} (${booking.kpay_txn})</div>
+                <div><b>စုစုပေါင်း ကျသင့်ငွေ:</b> <b>${booking.total_price.toLocaleString()} ကျပ်</b></div>
+            `;
+            document.getElementById('ticketModal').classList.remove('hidden-stage');
+        }
+
+        function closeTicketModal() {
+            document.getElementById('ticketModal').classList.add('hidden-stage');
+        }
+
+        function updateHistoryUI(bookings) {
+            const container = document.getElementById('historyContainer');
+            if (!bookings || bookings.length === 0) {
+                container.innerHTML = `<p class="text-sm text-gray-500">No booking history yet.</p>`;
+                return;
+            }
+
+            const sortedBookings = [...bookings].reverse();
+            let html = '';
+            sortedBookings.forEach(b => {
+                const seatsDisplay = Array.isArray(b.seats) ? b.seats.join(', ') : b.seat;
+                const totalVal = b.total_price !== undefined
+                    ? b.total_price.toLocaleString() + ' ကျပ်'
+                    : (b.price ? b.price.toLocaleString() + ' ကျပ်' : '15,000 ကျပ်');
+
+                html += `
+                    <div class="history-box">
+                        <b>#${b.id} (${b.ticket_code || 'TICKET'}) - ${b.route} (${b.time})</b><br>
+                        👤 Name: ${b.name} | NRC: ${b.nrc}<br>
+                        📞 Phone: ${b.phone} | Gender: ${b.gender}<br>
+                        💳 Payment: ${b.payment_method || 'KBZPay'} (${b.kpay_txn || 'N/A'})<br>
+                        💰 Total: <b>${totalVal}</b><br>
+                        📍 Boarding Point: ${b.boarding_point || 'N/A'}<br>
+                        📅 Date: ${b.date} | 💺 Seats: ${seatsDisplay}
+                    </div>
+                `;
+            });
+            container.innerHTML = html;
+        }
+    </script>
+</body>
+</html>
